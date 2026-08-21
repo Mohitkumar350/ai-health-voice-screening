@@ -26,7 +26,7 @@ npm install
 Copy-Item .env.example .env
 ```
 
-Edit `backend/.env` and set `SARVAM_API_KEY` to your own key. Never commit `.env` or place the key in frontend code.
+The Sarvam API key is stored locally in `backend/.env` under `SARVAM_API_KEY`. Set it to your own active key. Never commit `.env`, publish the key in this README, or place it in frontend code.
 
 ```powershell
 cd ..\frontend
