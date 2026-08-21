@@ -4,10 +4,12 @@ const CHAT_MODEL = "sarvam-105b-conversations";
 const TTS_MODEL = "bulbul:v3";
 
 const getApiKey = () => {
-  const apiKey = process.env.SARVAM_API_KEY;
+  const apiKey = process.env.SARVAM_API_KEY?.trim();
 
-  if (!apiKey) {
-    const error = new Error("Sarvam API key is not configured.");
+  if (!apiKey || apiKey === "YOUR_REAL_KEY" || apiKey === "your_api_key_here") {
+    const error = new Error(
+      "Set a valid SARVAM_API_KEY in backend/.env before starting the server.",
+    );
     error.code = "SARVAM_API_KEY_MISSING";
     throw error;
   }
@@ -46,7 +48,11 @@ const sarvamRequest = async (path, options) => {
     );
     error.status = response.status;
     error.code =
-      response.status === 429 ? "SARVAM_RATE_LIMIT" : "SARVAM_API_ERROR";
+      response.status === 403
+        ? "SARVAM_AUTH_ERROR"
+        : response.status === 429
+          ? "SARVAM_RATE_LIMIT"
+          : "SARVAM_API_ERROR";
     throw error;
   }
 

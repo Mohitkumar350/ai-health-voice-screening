@@ -97,12 +97,20 @@ const processMessage = async (req, res) => {
       aiMessage: aiResponse,
     });
   } catch (error) {
-    console.error("Message processing error:", error);
+    console.error("Message processing error:", error.code || error.message);
 
-    res.status(500).json({
-      success: false,
-      message: "Failed to process message.",
-    });
+    const isSarvamConfigurationError =
+      error.code === "SARVAM_API_KEY_MISSING" ||
+      error.code === "SARVAM_AUTH_ERROR";
+
+    return res
+      .status(isSarvamConfigurationError ? 503 : error.status || 502)
+      .json({
+        success: false,
+        message: isSarvamConfigurationError
+          ? "The Sarvam AI service is not configured correctly. Set a valid SARVAM_API_KEY in backend/.env and restart the backend."
+          : "I could not process the message right now. Please try again.",
+      });
   }
 };
 
@@ -164,13 +172,17 @@ const voiceMessage = async (req, res) => {
     const status =
       error.status === 429
         ? 429
-        : error.code === "SARVAM_API_KEY_MISSING"
+        : error.code === "SARVAM_API_KEY_MISSING" ||
+            error.code === "SARVAM_AUTH_ERROR"
           ? 503
           : 502;
     return res.status(status).json({
       success: false,
       message:
-        "I could not process your voice response right now. Please try again.",
+        error.code === "SARVAM_AUTH_ERROR" ||
+        error.code === "SARVAM_API_KEY_MISSING"
+          ? "The Sarvam AI service is not configured correctly. Please check the backend API key."
+          : "I could not process your voice response right now. Please try again.",
     });
   }
 };
@@ -189,11 +201,22 @@ const synthesizeSpeech = async (req, res) => {
     return res.json({ success: true, audio });
   } catch (error) {
     console.error("TTS processing error:", error.code || error.message);
-    return res.status(error.status === 429 ? 429 : 502).json({
-      success: false,
-      message:
-        "Your response is ready, but I could not create the voice response.",
-    });
+    return res
+      .status(
+        error.status === 429 ||
+          error.code === "SARVAM_AUTH_ERROR" ||
+          error.code === "SARVAM_API_KEY_MISSING"
+          ? 503
+          : 502,
+      )
+      .json({
+        success: false,
+        message:
+          error.code === "SARVAM_AUTH_ERROR" ||
+          error.code === "SARVAM_API_KEY_MISSING"
+            ? "The Sarvam AI service is not configured correctly. Please check the backend API key."
+            : "Your response is ready, but I could not create the voice response.",
+      });
   }
 };
 
